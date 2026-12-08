@@ -19,6 +19,7 @@ from .orchestrator import investigate
 CASE_SCHEMA = "topos-acceptance-case/v1"
 SET_SCHEMA = "topos-acceptance-case-set/v1"
 MANIFEST_SCHEMA = "topos-execution-manifest/v1"
+REVIEW_SCHEMA = "topos-review-attestation/v1"
 _STATUSES = {"supported", "refuted", "inconclusive", "abstain"}
 _CASE_FIELDS = {
     "schema", "case_id", "claim", "domain", "expected_status",
@@ -71,7 +72,7 @@ def load_reviewed_case_set(path: str | Path) -> dict[str, Any]:
         for field in ("claim", "domain", "label_notes"):
             if type(case[field]) is not str or not case[field].strip():
                 raise ValueError(f"invalid {field} for {case_id}")
-        if case["expected_status"] not in _STATUSES:
+        if type(case["expected_status"]) is not str or case["expected_status"] not in _STATUSES:
             raise ValueError(f"invalid expected_status for {case_id}")
         findings = case["expected_counterexamples"]
         if type(findings) is not list or any(type(x) is not str or not x.strip() for x in findings):
@@ -83,10 +84,68 @@ def load_reviewed_case_set(path: str | Path) -> dict[str, Any]:
     return payload
 
 
+
+def validate_review_manifest(case_set: dict[str, Any], review_path: str | Path) -> dict[str, Any]:
+    """Require two distinct, case-specific human attestations bound to this exact set."""
+    try:
+        review = json.loads(Path(review_path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot load review manifest: {exc}") from exc
+    required = {"schema", "case_set_id", "case_set_sha256", "review_standard", "attestations"}
+    if type(review) is not dict or set(review) != required:
+        raise ValueError("invalid review-manifest envelope")
+    if review["schema"] != REVIEW_SCHEMA or review["case_set_id"] != case_set["set_id"]:
+        raise ValueError("review manifest does not identify this case set")
+    digest = _sha256(_canonical(case_set))
+    if review["case_set_sha256"] != digest:
+        raise ValueError("review manifest digest does not match the approved case set")
+    if type(review["review_standard"]) is not str or not review["review_standard"].strip():
+        raise ValueError("review standard is required")
+    attestations = review["attestations"]
+    if type(attestations) is not list:
+        raise ValueError("review attestations must be a list")
+    expected_ids = {case["case_id"] for case in case_set["cases"]}
+    approvals: dict[str, set[str]] = {case_id: set() for case_id in expected_ids}
+    for item in attestations:
+        fields = {"case_id", "reviewer", "decision", "rationale", "evidence_reference", "reviewed_at"}
+        if type(item) is not dict or set(item) != fields:
+            raise ValueError("invalid reviewer attestation")
+        case_id, reviewer = item["case_id"], item["reviewer"]
+        if case_id not in expected_ids:
+            raise ValueError(f"review attestation references unknown case: {case_id}")
+        if type(reviewer) is not str or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", reviewer):
+            raise ValueError(f"invalid reviewer identity for {case_id}")
+        reviewer_key = reviewer.casefold()
+        if reviewer_key in approvals[case_id]:
+            raise ValueError(f"duplicate reviewer for {case_id}")
+        if item["decision"] != "approve":
+            raise ValueError(f"case {case_id} has not received approval from every reviewer")
+        if type(item["rationale"]) is not str or not item["rationale"].strip():
+            raise ValueError(f"review rationale is required for {case_id}")
+        reference = item["evidence_reference"]
+        if type(reference) is not str or not reference.startswith("https://github.com/"):
+            raise ValueError(f"GitHub review evidence URL is required for {case_id}")
+        timestamp = item["reviewed_at"]
+        if type(timestamp) is not str:
+            raise ValueError(f"invalid review timestamp for {case_id}")
+        try:
+            parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"invalid review timestamp for {case_id}") from exc
+        if parsed.tzinfo is None:
+            raise ValueError(f"review timestamp must include timezone for {case_id}")
+        approvals[case_id].add(reviewer_key)
+    for case_id, reviewers in approvals.items():
+        if len(reviewers) < 2:
+            raise ValueError(f"case {case_id} requires two distinct reviewer approvals")
+    return review
+
+
 async def run_reviewed_case_set(
     case_set_path: str | Path,
     output_dir: str | Path,
     *,
+    review_manifest_path: str | Path,
     investigator: Callable[..., Awaitable[dict[str, Any]]] = investigate,
     web_search: bool = True,
 ) -> dict[str, Any]:
@@ -96,6 +155,7 @@ async def run_reviewed_case_set(
     not evaluate model correctness, claim calibration, or submit verification.
     """
     case_set = load_reviewed_case_set(case_set_path)
+    review_manifest = validate_review_manifest(case_set, review_manifest_path)
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     started = datetime.now(timezone.utc).isoformat()
@@ -104,6 +164,8 @@ async def run_reviewed_case_set(
         "run_set_id": str(uuid.uuid4()),
         "case_set_id": case_set["set_id"],
         "case_set_sha256": _sha256(_canonical(case_set)),
+        "review_manifest_sha256": _sha256(_canonical(review_manifest)),
+        "review_attestation_count": len(review_manifest["attestations"]),
         "topos_runner_version": __version__,
         "started_at": started,
         "status": "running",
