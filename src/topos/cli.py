@@ -7,9 +7,9 @@ from dotenv import load_dotenv
 
 # Load .env before importing agents.py, which resolves TOPOS_MODEL at import time.
 load_dotenv()
-from .orchestrator import investigate, save_report
-
 def main() -> None:
+    load_dotenv()
+    from .orchestrator import investigate, save_report
     parser = argparse.ArgumentParser(prog="topos", description="Run a cautious TOPOS investigation.")
     sub = parser.add_subparsers(dest="command")
     run = sub.add_parser("run", help="Investigate a claim.")
