@@ -29,6 +29,17 @@ non-approval decisions, and digest mismatches block execution.
 
 Start from [the review-manifest template](../benchmarks/review_manifest.template.json), replace the placeholders, and add one attestation per reviewer per case. Each attestation must include `case_id`, GitHub `reviewer` username, `decision: "approve"`, a substantive `rationale`, the GitHub review URL in `evidence_reference`, and a timezone-aware `reviewed_at` timestamp.
 
+Compute the digest from the final, reviewed case-set JSON (after changing
+its status to `approved` and every case label to `reviewed`):
+
+```bash
+python -c 'import hashlib,json,pathlib; p=json.loads(pathlib.Path("benchmarks/approved-cases.json").read_text()); s=json.dumps(p,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False); print(hashlib.sha256(s.encode("utf-8")).hexdigest())'
+```
+
+Paste that digest into `case_set_sha256` in the review manifest. Any subsequent
+change to the case-set content requires fresh review attestations and a new
+digest.
+
 Example invocation:
 
 ```bash
