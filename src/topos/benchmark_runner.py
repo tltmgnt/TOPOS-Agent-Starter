@@ -111,7 +111,7 @@ def validate_review_manifest(case_set: dict[str, Any], review_path: str | Path) 
         if type(item) is not dict or set(item) != fields:
             raise ValueError("invalid reviewer attestation")
         case_id, reviewer = item["case_id"], item["reviewer"]
-        if case_id not in expected_ids:
+        if type(case_id) is not str or case_id not in expected_ids:
             raise ValueError(f"review attestation references unknown case: {case_id}")
         if type(reviewer) is not str or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", reviewer):
             raise ValueError(f"invalid reviewer identity for {case_id}")
@@ -203,9 +203,9 @@ async def run_reviewed_case_set(
     manifest["status"] = "completed"
     manifest["completed_at"] = datetime.now(timezone.utc).isoformat()
     manifest_path = destination / f"manifest-{manifest['run_set_id']}.json"
+    manifest["manifest_file"] = manifest_path.name
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
         encoding="utf-8",
     )
-    manifest["manifest_file"] = manifest_path.name
     return manifest
