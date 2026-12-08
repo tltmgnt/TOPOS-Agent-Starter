@@ -39,6 +39,7 @@ def main() -> None:
         "benchmark", help="Execute an independently reviewed acceptance case set."
     )
     benchmark.add_argument("--cases", required=True, help="Approved case-set JSON file.")
+    benchmark.add_argument("--review-manifest", required=True, help="Two-reviewer attestation JSON file.")
     benchmark.add_argument("--output-dir", default="benchmark-runs")
     benchmark.add_argument("--no-web-search", action="store_true")
 
@@ -55,6 +56,7 @@ def main() -> None:
             run_reviewed_case_set(
                 args.cases,
                 args.output_dir,
+                review_manifest_path=args.review_manifest,
                 web_search=not args.no_web_search,
             )
         )
