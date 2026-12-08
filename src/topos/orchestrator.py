@@ -8,6 +8,7 @@ from agents import Runner, trace
 from . import __version__
 from .agents import AUDITOR, FALSIFIER, FORMALIZER, HYPOTHESIS_BUILDER, REFEREE, make_evidence_analyst
 from .models import Audit, EvidenceAssessment, Falsification, HypothesisSet, Proposition, Verdict
+from .provenance import build_provenance_ledger
 from .verification import load_evidence, run_experiment, run_smt2
 
 async def investigate(claim: str, domain: str = "general", evidence_path: str | None = None,
@@ -32,6 +33,7 @@ async def investigate(claim: str, domain: str = "general", evidence_path: str | 
         e = await Runner.run(evidence_analyst, json.dumps(evidence_prompt, ensure_ascii=False))
         assessment: EvidenceAssessment = e.final_output
         record["evidence_assessment"] = assessment.model_dump()
+        record["evidence_provenance"] = build_provenance_ledger(\n            supplied, record["evidence_assessment"].get("evidence", []))
         f = await Runner.run(FALSIFIER, json.dumps({"claim": claim, "formalization": record["formalization"],
             "hypotheses": record["hypotheses"], "evidence": record["evidence_assessment"],
             "verification": {"experiment": experiment, "smt": smt}}, ensure_ascii=False))
