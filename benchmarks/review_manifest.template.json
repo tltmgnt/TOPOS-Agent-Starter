@@ -1,0 +1,7 @@
+{
+  "schema": "topos-review-attestation/v1",
+  "case_set_id": "REPLACE_WITH_CASE_SET_ID",
+  "case_set_sha256": "REPLACE_WITH_SHA256_OF_FINAL_CANONICAL_CASE_SET",
+  "review_standard": "Independently verify claim scope, definitions, expected disposition, counterexamples, and assumptions. Follow repository review policy.",
+  "attestations": []
+}
