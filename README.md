@@ -67,7 +67,6 @@ Install Z3 with `pip install -e ".[verification]"`, then pass `--smt2 proof_obli
 
 ```bash
 pip install -e ".[dev,verification]"
-ruff check src tests
 pytest
 ```
 
