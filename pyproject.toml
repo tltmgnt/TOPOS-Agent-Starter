@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+[project]
+name = "topos-agent"
+version = "0.2.0"
+description = "A cautious multi-agent framework for structured inquiry, evidence analysis, falsification, and verification."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["openai-agents>=0.3.0", "pydantic>=2.7", "python-dotenv>=1.0"]
+[project.optional-dependencies]
+verification = ["z3-solver>=4.13"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5"]
+[project.scripts]
+topos = "topos.cli:main"
+[tool.hatch.build.targets.wheel]
+packages = ["src/topos"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+[tool.ruff]
+line-length = 100
+target-version = "py310"
