@@ -19,7 +19,7 @@ async def investigate(claim: str, domain: str = "general", evidence_path: str | 
         "bounded_experiment": experiment, "smt_verification": smt, "web_search_enabled": web_search}
     evidence_analyst = make_evidence_analyst(web_search)
     with trace("TOPOS investigation", metadata={"domain": domain, "version": __version__}):
-        p = await Runner.run(FORMALIZER, f"Domain: {domain}\\nClaim: {claim}")
+        p = await Runner.run(FORMALIZER, f"Domain: {domain}\nClaim: {claim}")
         proposition: Proposition = p.final_output
         record["formalization"] = proposition.model_dump()
         h = await Runner.run(HYPOTHESIS_BUILDER, json.dumps({"claim": claim, "proposition": record["formalization"]}))
