@@ -92,3 +92,34 @@ Web retrieval may be incomplete or misinterpreted. No private dataset, instrumen
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+## Optional REMETHEON handoff
+
+TOPOS can run its six live OpenAI Agents SDK specialists and hand the completed
+typed report to REMETHEON for schema validation and durable research-memory
+storage. This adapter is optional; both projects must be importable in the same
+Python environment, and the caller supplies the existing REMETHEON memory
+instance.
+
+```python
+from remetheon.memory.theorem_memory import TheoremMemory
+from topos.integrations.remetheon import investigate_and_persist
+
+memory = TheoremMemory("research.sqlite")
+try:
+    result = await investigate_and_persist(
+        "Every connected finite graph has a spanning tree",
+        domain="mathematics",
+        memory=memory,
+        web_search=True,
+    )
+finally:
+    memory.close()
+```
+
+The report and all six specialist artifacts are stored in REMETHEON's existing
+SQLite memory database. The handoff remains labeled `agent_analysis_only`.
+To request mathematical replay, callers must additionally pass both an
+existing `UnifiedResearch` queue and an explicit native verification target;
+the adapter never translates prose into a theorem or marks an agent verdict as
+proved. See the REMETHEON integration guide for verification boundaries.
