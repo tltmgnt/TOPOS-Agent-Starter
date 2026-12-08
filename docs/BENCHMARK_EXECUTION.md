@@ -27,6 +27,8 @@ Each attestation records a decision, rationale, timezone-aware timestamp, and
 a GitHub review URL. Duplicate reviewer identities, missing case approvals,
 non-approval decisions, and digest mismatches block execution.
 
+Start from [the review-manifest template](../benchmarks/review_manifest.template.json), replace the placeholders, and add one attestation per reviewer per case. Each attestation must include `case_id`, GitHub `reviewer` username, `decision: "approve"`, a substantive `rationale`, the GitHub review URL in `evidence_reference`, and a timezone-aware `reviewed_at` timestamp.
+
 Example invocation:
 
 ```bash
