@@ -81,6 +81,10 @@ Starter prompt cases are in `benchmarks/cases.jsonl`; they are not a validated b
 - `safe_eval.py` — restricted expression evaluator
 - `cli.py` — command-line interface
 
+## Evidence provenance
+
+Every report now includes an `evidence_provenance` ledger with content fingerprints, capture timestamps, source URL syntax status, and an explicit `not_independently_verified` marker. These fields improve traceability; they do not verify that sources are reachable, authentic, current, or supportive. See [docs/PROVENANCE.md](docs/PROVENANCE.md).
+
 ## Limitations
 
 Web retrieval may be incomplete or misinterpreted. No private dataset, instrument, or live experiment integration is included. Dataset checks are finite. SMT results depend on the correctness of the user-authored encoding. No benchmark results are claimed. Model outputs can be wrong or omit relevant evidence; independently verify consequential conclusions.
