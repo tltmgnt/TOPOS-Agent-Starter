@@ -5,8 +5,6 @@ import os
 import sys
 from dotenv import load_dotenv
 
-# Load .env before importing agents.py, which resolves TOPOS_MODEL at import time.
-load_dotenv()
 def main() -> None:
     load_dotenv()
     from .orchestrator import investigate, save_report
