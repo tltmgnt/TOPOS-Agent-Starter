@@ -105,16 +105,21 @@ instance.
 from remetheon.memory.theorem_memory import TheoremMemory
 from topos.integrations.remetheon import investigate_and_persist
 
-memory = TheoremMemory("research.sqlite")
-try:
-    result = await investigate_and_persist(
-        "Every connected finite graph has a spanning tree",
-        domain="mathematics",
-        memory=memory,
-        web_search=True,
-    )
-finally:
-    memory.close()
+import asyncio
+
+async def main():
+    memory = TheoremMemory("research.sqlite")
+    try:
+        return await investigate_and_persist(
+            "Every connected finite graph has a spanning tree",
+            domain="mathematics",
+            memory=memory,
+            web_search=True,
+        )
+    finally:
+        memory.close()
+
+result = asyncio.run(main())
 ```
 
 The report and all six specialist artifacts are stored in REMETHEON's existing
