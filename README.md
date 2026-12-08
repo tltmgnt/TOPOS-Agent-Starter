@@ -77,10 +77,10 @@ Starter prompt cases are in `benchmarks/cases.jsonl`; they are not a validated b
 A sequential execution harness is available for independently reviewed case sets:
 
 ```bash
-topos benchmark --cases benchmarks/approved-cases.json --output-dir benchmark-runs
+topos benchmark --cases benchmarks/approved-cases.json --review-manifest benchmarks/approved-cases.reviews.json --output-dir benchmark-runs
 ```
 
-The runner rejects draft/review-queue labels, records one report per case plus a provenance manifest, and deliberately does not score results or submit native verification. See [docs/BENCHMARK_EXECUTION.md](docs/BENCHMARK_EXECUTION.md). The mathematical case file in the REMETHEON integration PR remains a draft review queue and is not yet eligible for execution.
+The runner requires two distinct reviewer approvals per case, rejects draft/review-queue labels, records one report per case plus a provenance manifest, and deliberately does not score results or submit native verification. Review attestations are audit metadata, not authenticated signatures. See [docs/BENCHMARK_EXECUTION.md](docs/BENCHMARK_EXECUTION.md). The mathematical case file in the REMETHEON integration PR remains a draft review queue and is not yet eligible for execution.
 
 ## Architecture
 
