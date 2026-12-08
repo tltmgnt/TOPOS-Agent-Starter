@@ -1,8 +1,8 @@
 # TOPOS reviewed-case execution
 
-The TOPOS CLI can execute a case set only after the set and **every** case have
-been independently reviewed. The runner is deliberately an execution and
-provenance recorder, not a benchmark scorer.
+The TOPOS CLI executes a case set only after the set and **every** case have
+been independently reviewed. The runner is an execution and provenance
+recorder, not a benchmark scorer.
 
 ## Case-set contract
 
@@ -16,24 +16,40 @@ The JSON envelope uses `topos-acceptance-case-set/v1` and contains:
 Every case must have `label_status: "reviewed"`, a unique safe `case_id`,
 an expected disposition, reviewed counterexamples, and an explicit
 `native_verification_required` boolean. The runner rejects the entire set
-before making model calls if the set is still a review queue or any case is
-draft. Approval metadata is an assertion supplied by the maintainer; the
-runner does not authenticate reviewer identity or independently validate
-the labels.
+before model calls if the set remains a review queue or any case is draft.
 
-## Run
+## Two-reviewer attestation gate
 
-After installing TOPOS and configuring the API key/model:
+Execution additionally requires a `topos-review-attestation/v1` JSON file.
+It binds to the exact canonical case-set SHA-256 and contains, for **each**
+case, approval attestations from at least two distinct GitHub usernames.
+Each attestation records a decision, rationale, timezone-aware timestamp, and
+a GitHub review URL. Duplicate reviewer identities, missing case approvals,
+non-approval decisions, and digest mismatches block execution.
+
+Example invocation:
 
 ```bash
-topos benchmark --cases benchmarks/approved-cases.json --output-dir benchmark-runs
+topos benchmark \
+  --cases benchmarks/approved-cases.json \
+  --review-manifest benchmarks/approved-cases.reviews.json \
+  --output-dir benchmark-runs
 ```
 
-Use `--no-web-search` for a run without hosted web retrieval. Each case is
-investigated sequentially by the existing six-specialist TOPOS runtime. The
-runner writes one JSON report per case and a manifest containing case-set
-digest, run IDs, claim/report digests, model/version metadata, timestamps,
-and explicit non-submission status for native verification.
+The reviewer manifest is an audit record, not a cryptographic signature.
+The runner does not authenticate GitHub identities, fetch or validate review
+URLs, prove reviewer independence, or establish that a reviewer is qualified.
+A repository maintainer must verify the referenced GitHub approvals and
+reviewer independence under the project's governance rules before promoting
+the case-set status and labels. Do not self-approve or fabricate attestations.
+
+## Execution records
+
+Each case is investigated sequentially by the existing six-specialist TOPOS
+runtime. The runner writes one JSON report per case and a manifest containing
+the case-set digest, review-manifest digest, attestation count, run IDs,
+claim/report digests, model/version metadata, timestamps, and explicit
+non-submission status for native verification.
 
 ## Deliberate boundaries
 
@@ -47,9 +63,9 @@ and explicit non-submission status for native verification.
   not a successful verification result.
 - Report hashes detect accidental changes relative to the recorded digest;
   they do not authenticate the model, source evidence, runner, or filesystem.
-- A completed run is still `agent_analysis_only`. TOPOS output is not a
+- A completed run remains `agent_analysis_only`. TOPOS output is not a
   theorem, scientific certification, or assurance decision.
 
-The REMETHEON mathematical smoke-case file currently remains a review queue.
-It must not be passed to this runner until independent reviewers have approved
-the case labels and the case-set status has been deliberately promoted.
+The mathematical smoke-case file in the REMETHEON integration PR remains a
+review queue. It must not be passed to this runner until each case has two
+independent, documented approvals and the final case-set digest is attested.
