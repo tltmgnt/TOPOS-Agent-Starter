@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 from agents import Runner, trace
 from . import __version__
-from .agents import AUDITOR, EVIDENCE_ANALYST, FALSIFIER, FORMALIZER, HYPOTHESIS_BUILDER, REFEREE
+from .agents import AUDITOR, FALSIFIER, FORMALIZER, HYPOTHESIS_BUILDER, REFEREE, make_evidence_analyst
 from .models import Audit, EvidenceAssessment, Falsification, HypothesisSet, Proposition, Verdict
 from .verification import load_evidence, run_experiment, run_smt2
 
@@ -17,8 +17,9 @@ async def investigate(claim: str, domain: str = "general", evidence_path: str | 
     experiment, smt = run_experiment(experiment_path), run_smt2(smt2_path)
     record: dict[str, Any] = {"claim": claim, "domain": domain, "user_evidence": supplied,
         "bounded_experiment": experiment, "smt_verification": smt, "web_search_enabled": web_search}
+    evidence_analyst = make_evidence_analyst(web_search)
     with trace("TOPOS investigation", metadata={"domain": domain, "version": __version__}):
-        p = await Runner.run(FORMALIZER, f"Domain: {domain}\nClaim: {claim}")
+        p = await Runner.run(FORMALIZER, f"Domain: {domain}\\nClaim: {claim}")
         proposition: Proposition = p.final_output
         record["formalization"] = proposition.model_dump()
         h = await Runner.run(HYPOTHESIS_BUILDER, json.dumps({"claim": claim, "proposition": record["formalization"]}))
@@ -27,8 +28,8 @@ async def investigate(claim: str, domain: str = "general", evidence_path: str | 
         evidence_prompt = {"claim": claim, "proposition": record["formalization"],
             "hypotheses": record["hypotheses"], "user_supplied_evidence": supplied,
             "experiment_result": experiment, "smt_result": smt,
-            "instruction": "Use web search for relevant evidence and cite URLs. Treat local tests as bounded evidence only."}
-        e = await Runner.run(EVIDENCE_ANALYST, json.dumps(evidence_prompt, ensure_ascii=False))
+            "instruction": "Search for relevant evidence when web retrieval is enabled. Cite URLs. Treat local tests as bounded evidence only."}
+        e = await Runner.run(evidence_analyst, json.dumps(evidence_prompt, ensure_ascii=False))
         assessment: EvidenceAssessment = e.final_output
         record["evidence_assessment"] = assessment.model_dump()
         f = await Runner.run(FALSIFIER, json.dumps({"claim": claim, "formalization": record["formalization"],
