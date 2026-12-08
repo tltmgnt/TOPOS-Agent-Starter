@@ -87,7 +87,6 @@ def test_duplicate_case_ids_are_rejected(tmp_path):
 
 @pytest.mark.asyncio
 async def test_runner_records_reports_without_scoring_or_submitting(tmp_path):
-    path = write_set(tmp_path, make_set([make_case()]))
     calls = []
 
     async def fake_investigator(**kwargs):
@@ -125,8 +124,6 @@ async def test_runner_records_reports_without_scoring_or_submitting(tmp_path):
 
 @pytest.mark.asyncio
 async def test_invalid_investigator_report_is_rejected(tmp_path):
-    path = write_set(tmp_path, make_set([make_case()]))
-
     async def fake_investigator(**kwargs):
         return {"claim": "a different claim"}
 
